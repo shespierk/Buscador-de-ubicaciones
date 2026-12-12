@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Ubicaciones de Almacén</title>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --loc-bg: #eff6ff;
+      --loc-border: #bfdbfe;
+      --loc-text: #1e40af;
+      --sec-bg: #f8fafc;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 3rem;
+    }
+
+    /* Encabezado */
+    header {
+      background-color: var(--primary);
+      color: #ffffff;
+      padding: 1.25rem 1rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-title p {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--warning);
+    }
+
+    .status-dot.online {
+      background-color: #22c55e;
+    }
+
+    /* Contenedor principal */
+    main {
+      max-width: 960px;
+      margin: 1.5rem auto 0;
+      padding: 0 1rem;
+    }
+
+    /* Caja de búsqueda */
+    .search-panel {
+      background: var(--card);
+      padding: 1.25rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-bottom: 1.25rem;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0.5rem;
+      position: relative;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      font-size: 1.05rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-clear {
+      padding: 0 1rem;
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn-clear:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-reload {
+      padding: 0 0.9rem;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .btn-reload:hover {
+      background: var(--accent-hover);
+    }
+
+    .search-meta {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      gap: 0.5rem;
+    }
+
+    /* Grid de resultados */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .material-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+
+    .material-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Área de imagen o Placeholder */
+    .card-media {
+      height: 185px;
+      background-color: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 0.5rem;
+      cursor: zoom-in;
+      background: #ffffff;
+    }
+
+    .no-photo-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .no-photo-placeholder svg {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 0.4rem;
+      stroke: #94a3b8;
+    }
+
+    .no-photo-placeholder span {
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    /* Cuerpo de la tarjeta */
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 0.65rem;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .mat-number {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      background: #f1f5f9;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .mat-uom {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .mat-desc {
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 500;
+      flex: 1;
+    }
+
+    /* Bloque de ubicación destacado */
+    .location-box {
+      background-color: var(--loc-bg);
+      border: 1px solid var(--loc-border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      margin-top: auto;
+    }
+
+    .location-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      display: block;
+    }
+
+    .location-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--loc-text);
+      word-break: break-word;
+    }
+
+    .location-secondary {
+      margin-top: 0.45rem;
+      padding-top: 0.45rem;
+      border-top: 1px dashed var(--loc-border);
+      font-size: 0.82rem;
+      color: #334155;
+    }
+
+    .location-secondary strong {
+      color: var(--primary);
+    }
+
+    /* Estado vacío */
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--card);
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Modal para ampliar imagen */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 720px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .modal-body {
+      padding: 1rem;
+      text-align: center;
+      background: #f8fafc;
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+    }
+
+    @media (max-width: 600px) {
+      .search-box {
+        flex-wrap: wrap;
+      }
+      .search-input {
+        width: 100%;
+      }
+      .btn-clear, .btn-reload {
+        flex: 1;
+        padding: 0.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-container">
+      <div class="header-title">
+        <h1>Localizador de Materiales</h1>
+        <p>Consulta rápida de ubicaciones en almacén</p>
+      </div>
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Cargando catálogo...</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="search-panel">
+      <div class="search-box">
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Escribe número de material, descripción o ubicación..."
+          autocomplete="off"
+          autofocus
+        />
+        <button type="button" class="btn-clear" id="btnClear">Limpiar</button>
+        <button type="button" class="btn-reload" id="btnReload" title="Actualizar datos desde Google Sheets">↻ Actualizar</button>
+      </div>
+      <div class="search-meta">
+        <span id="resultCount">Mostrando 0 materiales</span>
+        <span id="lastSync">Fuente: Datos de demostración</span>
+      </div>
+    </section>
+
+    <section class="results-grid" id="resultsGrid"></section>
+  </main>
+
+  <!-- Modal para ver foto ampliada -->
+  <div class="modal" id="imageModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Detalle de material</h3>
+        <button type="button" class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImg" src="" alt="Imagen ampliada del material" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURACIÓN DE GOOGLE SHEETS
+     * =========================================================================
+     * 1. En Google Sheets, ve a: Archivo > Compartir > Publicar en la web.
+     * 2. Elige la pestaña "Catalogo" y selecciona formato "Valores separados por comas (.csv)".
+     * 3. Copia el enlace generado y pégalo dentro de las comillas de GOOGLE_SHEET_CSV_URL.
+     *
+     * Columnas esperadas en Google Sheets (en este orden):
+     * A: Numero_Material
+     * B: Descripcion
+     * C: Unidad_Medida
+     * D: Ubicacion
+     * E: Ubicacion_Secundaria (opcional, puede quedar vacía)
+     * F: URL_Imagen (opcional, puede quedar vacía)
+     */
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRBkwtiAu7NJgvycuIbIsGPkxC0LS8Zf3JKwyzM8_2S3JEikzxx2TeuE8KXYHLMqsDlK3g2shMzAjO/pub?gid=0&single=true&output=csv";
+
+    // Datos de ejemplo mientras conectas tu Google Sheets
+    const DATOS_DEMO = [
+      {
+        material: "1004582",
+        descripcion: "RODAMIENTO RIGIDO DE BOLAS 6205-2RS",
+        um: "PZA",
+        ubicacion: "NAVE 1 - PASILLO A - RACK 02 - NIVEL 3",
+        ubicacionSec: "SOBRE-STOCK RACK 08-B",
+        imagen: ""
+      },
+      {
+        material: "1008910",
+        descripcion: "MANGUERA HIDRAULICA 1/2 PULG ALTA PRESION R2",
+        um: "MTR",
+        ubicacion: "ZONA C - CARRETE 01",
+        ubicacionSec: "",
+        imagen: ""
+      },
+      {
+        material: "2001134",
+        descripcion: "GRASA LITIO EXTREMA PRESION EP-2 CUBETA 19 KG",
+        um: "CUB",
+        ubicacion: "CUARTO LUBRICANTES - TARIMA 04",
+        ubicacionSec: "",
+        imagen: ""
+      },
+      {
+        material: "3005412",
+        descripcion: "VALVULA DE BOLA ACERO INOXIDABLE 2 PULG ROSCADA",
+        um: "PZA",
+        ubicacion: "NAVE 1 - PASILLO B - GAVETA 14",
+        ubicacionSec: "",
+        imagen: ""
+      },
+      {
+        material: "4009821",
+        descripcion: "FILTRO SEPARADOR DE AGUA / COMBUSTIBLE FLEETGUARD",
+        um: "PZA",
+        ubicacion: "NAVE 2 - PASILLO D - RACK 01 - NIVEL 2",
+        ubicacionSec: "",
+        imagen: ""
+      }
+    ];
+
+    const CACHE_KEY = "almacen_catalogo_cache_v1";
+    const CACHE_TIME_KEY = "almacen_catalogo_time_v1";
+
+    let catalogo = [];
+
+    const searchInput = document.getElementById("searchInput");
+    const btnClear = document.getElementById("btnClear");
+    const btnReload = document.getElementById("btnReload");
+    const resultsGrid = document.getElementById("resultsGrid");
+    const resultCount = document.getElementById("resultCount");
+    const lastSync = document.getElementById("lastSync");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+
+    const imageModal = document.getElementById("imageModal");
+    const modalImg = document.getElementById("modalImg");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalClose = document.getElementById("modalClose");
+
+    // Convierte enlaces compartidos de Google Drive a enlace directo de imagen
+    function normalizarUrlImagen(url) {
+      if (!url) return "";
+      const clean = url.trim();
+      const driveMatch = clean.match(/\/d\/([a-zA-Z0-9_-]+)/) || clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (clean.includes("drive.google.com") && driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w800`;
+      }
+      return clean;
+    }
+
+    // Parser CSV robusto (soporta comas dentro de comillas en descripciones)
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let current = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === "," && !inQuotes) {
+          row.push(current.trim());
+          current = "";
+        } else if ((char === "\n" || (char === "\r" && nextChar === "\n")) && !inQuotes) {
+          if (char === "\r") i++;
+          row.push(current.trim());
+          if (row.some(cell => cell !== "")) rows.push(row);
+          row = [];
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+
+      if (current !== "" || row.length > 0) {
+        row.push(current.trim());
+        if (row.some(cell => cell !== "")) rows.push(row);
+      }
+
+      // Omitir encabezado (fila 0) y mapear columnas
+      return rows.slice(1).map(cols => ({
+        material: cols[0] || "",
+        descripcion: cols[1] || "",
+        um: cols[2] || "PZA",
+        ubicacion: cols[3] || "SIN UBICACIÓN ASIGNADA",
+        ubicacionSec: cols[4] || "",
+        imagen: normalizarUrlImagen(cols[5] || "")
+      })).filter(item => item.material !== "" || item.descripcion !== "");
+    }
+
+    function actualizarEstado(online, mensajeBadge, mensajeSync) {
+      statusDot.className = online ? "status-dot online" : "status-dot";
+      statusText.textContent = mensajeBadge;
+      lastSync.textContent = mensajeSync;
+    }
+
+    async function cargarCatalogo(forzarRed = false) {
+      // Si aún no configuran URL de Google Sheets, cargar modo demo
+      if (!GOOGLE_SHEET_CSV_URL || GOOGLE_SHEET_CSV_URL.trim() === "") {
+        catalogo = DATOS_DEMO;
+        actualizarEstado(false, "Modo Demo (5 ítems)", "Pega tu enlace CSV de Google Sheets en el código");
+        filtrarYRenderizar();
+        return;
+      }
+
+      try {
+        statusText.textContent = "Sincronizando...";
+        const urlConCacheBust = `${GOOGLE_SHEET_CSV_URL}${GOOGLE_SHEET_CSV_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
+        const response = await fetch(urlConCacheBust);
+        if (!response.ok) throw new Error("No se pudo descargar el CSV");
+
+        const csvText = await response.text();
+        const datos = parseCSV(csvText);
+
+        if (datos.length === 0) throw new Error("La hoja está vacía");
+
+        catalogo = datos;
+        const ahora = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(CACHE_KEY, JSON.stringify(catalogo));
+        localStorage.setItem(CACHE_TIME_KEY, ahora);
+
+        actualizarEstado(true, `${catalogo.length} materiales activos`, `Actualizado desde Google Sheets (${ahora})`);
+      } catch (error) {
+        const cacheGuardado = localStorage.getItem(CACHE_KEY);
+        const horaCache = localStorage.getItem(CACHE_TIME_KEY) || "previa";
+        if (cacheGuardado) {
+          catalogo = JSON.parse(cacheGuardado);
+          actualizarEstado(false, `Modo Respaldo (${catalogo.length} ítems)`, `Sin red; usando copia guardada (${horaCache})`);
+        } else {
+          catalogo = DATOS_DEMO;
+          actualizarEstado(false, "Error de conexión", "Verifica el enlace público CSV de Google Sheets");
+        }
+      }
+
+      filtrarYRenderizar();
+    }
+
+    function crearPlaceholderHTML() {
+      return `
+        <div class="no-photo-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Sin fotografía registrada</span>
+        </div>
+      `;
+    }
+
+    function escaparHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderizarTarjetas(lista) {
+      // Limitar renderizado inicial a 60 tarjetas para máxima fluidez en móviles si hay miles de registros
+      const visibles = lista.slice(0, 60);
+      resultCount.textContent = lista.length > 60
+        ? `Mostrando 60 de ${lista.length} coincidencias (afina tu búsqueda)`
+        : `Mostrando ${lista.length} ${lista.length === 1 ? "material" : "materiales"}`;
+
+      if (visibles.length === 0) {
+        resultsGrid.innerHTML = `
+          <div class="empty-state">
+            <strong>No se encontraron materiales</strong>
+            <p style="margin-top:0.35rem;font-size:0.88rem;">Intenta buscar por otro número de parte, palabra clave o ubicación.</p>
+          </div>
+        `;
+        return;
+      }
+
+      resultsGrid.innerHTML = visibles.map(item => {
+        const matSafe = escaparHTML(item.material);
+        const descSafe = escaparHTML(item.descripcion);
+        const umSafe = escaparHTML(item.um);
+        const locSafe = escaparHTML(item.ubicacion);
+        const locSecSafe = escaparHTML(item.ubicacionSec);
+
+        const mediaContent = item.imagen
+          ? `<img src="${escaparHTML(item.imagen)}" alt="${descSafe}" loading="lazy"
+               onclick="abrirModal('${escaparHTML(item.imagen)}', '${matSafe} - ${descSafe}')"
+               onerror="this.parentElement.innerHTML = crearPlaceholderHTML()" />`
+          : crearPlaceholderHTML();
+
+        const secBlock = locSecSafe
+          ? `<div class="location-secondary"><strong>Ubicación adicional:</strong> ${locSecSafe}</div>`
+          : "";
+
+        return `
+          <article class="material-card">
+            <div class="card-media">
+              ${mediaContent}
+            </div>
+            <div class="card-body">
+              <div class="card-top-row">
+                <span class="mat-number">${matSafe}</span>
+                <span class="mat-uom">${umSafe}</span>
+              </div>
+              <div class="mat-desc">${descSafe}</div>
+              <div class="location-box">
+                <span class="location-label">Ubicación Principal</span>
+                <div class="location-value">${locSafe}</div>
+                ${secBlock}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function normalizarTexto(txt) {
+      return String(txt)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function filtrarYRenderizar() {
+      const query = normalizarTexto(searchInput.value.trim());
+      if (!query) {
+        renderizarTarjetas(catalogo);
+        return;
+      }
+
+      const palabras = query.split(/\s+/);
+      const filtrados = catalogo.filter(item => {
+        const textoCompleto = normalizarTexto(
+          `${item.material} ${item.descripcion} ${item.ubicacion} ${item.ubicacionSec}`
+        );
+        return palabras.every(p => textoCompleto.includes(p));
+      });
+
+      // Priorizar coincidencias exactas o que empiezan con el número de material
+      filtrados.sort((a, b) => {
+        const aExact = normalizarTexto(a.material) === query ? 0 : normalizarTexto(a.material).startsWith(query) ? 1 : 2;
+        const bExact = normalizarTexto(b.material) === query ? 0 : normalizarTexto(b.material).startsWith(query) ? 1 : 2;
+        return aExact - bExact;
+      });
+
+      renderizarTarjetas(filtrados);
+    }
+
+    function abrirModal(src, titulo) {
+      modalImg.src = src;
+      modalTitle.textContent = titulo;
+      imageModal.classList.add("open");
+    }
+
+    modalClose.addEventListener("click", () => imageModal.classList.remove("open"));
+    imageModal.addEventListener("click", (e) => {
+      if (e.target === imageModal) imageModal.classList.remove("open");
+    });
+
+    searchInput.addEventListener("input", filtrarYRenderizar);
+    btnClear.addEventListener("click", () => {
+      searchInput.value = "";
+      searchInput.focus();
+      filtrarYRenderizar();
+    });
+    btnReload.addEventListener("click", () => cargarCatalogo(true));
+
+    // Arranque inicial
+    cargarCatalogo();
+  </script>
+</body>
+</html>
